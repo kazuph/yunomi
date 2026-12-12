@@ -1,7 +1,5 @@
 import {
   "kazuph/yunomi/core",
-  "moonbitlang/core/double",
-  "moonbitlang/core/strconv",
 }
 
 pkgtype(kind: "executable")

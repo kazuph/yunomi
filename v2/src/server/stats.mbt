@@ -73,8 +73,8 @@ fn collect_history_json(root : String) -> Array[String] {
 
 ///|
 extern "js" fn js_status_output(
-  paths : Array[String],
-  jsons : Array[String],
+  paths : FixedArray[String],
+  jsons : FixedArray[String],
   json_output : Bool,
 ) -> String =
   #|(paths, jsons, jsonOutput) => {
@@ -107,7 +107,7 @@ extern "js" fn js_status_output(
 
 ///|
 extern "js" fn js_stats_output(
-  history_jsons : Array[String],
+  history_jsons : FixedArray[String],
   json_output : Bool,
 ) -> String =
   #|(historyJsons, jsonOutput) => {
@@ -150,11 +150,11 @@ extern "js" fn js_stats_output(
 
 ///|
 extern "js" fn js_cleanup_candidates(
-  paths : Array[String],
-  jsons : Array[String],
-  mtimes : Array[Double],
+  paths : FixedArray[String],
+  jsons : FixedArray[String],
+  mtimes : FixedArray[Double],
   older_than_days : Int,
-) -> Array[String] =
+) -> FixedArray[String] =
   #|(paths, jsons, mtimes, days) => {
   #|  const cutoff = Date.now() - Number(days || 90) * 24 * 60 * 60 * 1000;
   #|  const out = [];
@@ -174,7 +174,7 @@ extern "js" fn js_cleanup_candidates(
 
 ///|
 extern "js" fn js_cleanup_output(
-  deleted : Array[String],
+  deleted : FixedArray[String],
   json_output : Bool,
 ) -> String =
   #|(deleted, jsonOutput) => {
@@ -190,13 +190,22 @@ fn handle_meta_status(json_output : Bool) -> Unit {
   for path in paths {
     jsons.push(read_file_safe(path))
   }
-  process_stdout_write(js_status_output(paths, jsons, json_output))
+  process_stdout_write(
+    js_status_output(
+      FixedArray::from_array(paths),
+      FixedArray::from_array(jsons),
+      json_output,
+    ),
+  )
 }
 
 ///|
 fn handle_meta_stats(json_output : Bool) -> Unit {
   process_stdout_write(
-    js_stats_output(collect_history_json(meta_history_root()), json_output),
+    js_stats_output(
+      FixedArray::from_array(collect_history_json(meta_history_root())),
+      json_output,
+    ),
   )
 }
 
@@ -209,14 +218,21 @@ fn handle_meta_cleanup(json_output : Bool, older_than_days : Int) -> Unit {
     jsons.push(read_file_safe(path))
     mtimes.push(file_mtime_ms(path))
   }
-  let candidates = js_cleanup_candidates(paths, jsons, mtimes, older_than_days)
+  let candidates = js_cleanup_candidates(
+    FixedArray::from_array(paths),
+    FixedArray::from_array(jsons),
+    FixedArray::from_array(mtimes),
+    older_than_days,
+  )
   let deleted : Array[String] = []
   for review_path in candidates {
     let dir = path_dirname(review_path)
     rm_dir_recursive(dir)
     deleted.push(dir)
   }
-  process_stdout_write(js_cleanup_output(deleted, json_output))
+  process_stdout_write(
+    js_cleanup_output(FixedArray::from_array(deleted), json_output),
+  )
 }
 
 ///|

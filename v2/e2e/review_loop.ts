@@ -360,7 +360,8 @@ async function main(): Promise<void> {
     );
     const inlineLayout = await page.evaluate(() => {
       const panel = document.querySelector<HTMLElement>("#review-loop-panel");
-      const inline = document.querySelector<HTMLElement>(".review-loop-inline");
+      // Only the paragraph thread has both a human comment and an agent reply.
+      const inline = document.querySelector<HTMLElement>(".review-loop-inline[data-review-comment-id='c-1-1']");
       const thread = inline?.querySelector<HTMLElement>(".review-loop-thread");
       if (!panel || !inline || !thread) return null;
       const panelStyle = getComputedStyle(panel);
@@ -709,6 +710,8 @@ async function main(): Promise<void> {
     assert.ok(imageInlinePlacement?.below, `image thread sits directly below the rendered image (gap=${imageInlinePlacement?.gap}px)`);
     const headingInline = page.locator("details.heading-toggle > .toggle-content > .review-loop-inline[data-review-comment-id='c-1-5']");
     assert.equal(await headingInline.count(), 1, "heading comments render in the heading content instead of inside its summary row");
+    assert.equal(await headingInline.evaluate(el => el.previousElementSibling === null), true,
+      "the submitted heading thread precedes all section content after a live update");
     const headingLayout = await page.evaluate(() => {
       const details = document.querySelector<HTMLElement>("details.heading-toggle");
       const heading = details?.querySelector<HTMLElement>(":scope > summary .md-heading-toggle");

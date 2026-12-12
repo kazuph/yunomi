@@ -23,7 +23,7 @@ jobs:
 
       - name: Install MoonBit
         run: |
-          curl -fsSL https://cli.moonbitlang.com/install/unix.sh | MOONBIT_INSTALL_VERSION="0.10.14+7d59c7ec9" bash
+          curl -fsSL https://cli.moonbitlang.com/install/unix.sh | MOONBIT_INSTALL_VERSION="1.0.0-rc2+ca74ebe6d" bash
           echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
 
       - run: npm ci
@@ -35,4 +35,6 @@ jobs:
         run: cd v2 && moon test --target js
 
       - run: npm pack --dry-run
+      - name: Check CLI arguments in the packaged build
+        run: test "$(node dist/server/server.js --version)" = "yunomi ${GITHUB_REF_NAME#v} (moonbit)"
       - run: npm publish

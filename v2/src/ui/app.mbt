@@ -147,6 +147,17 @@ fn open_inline_comment_editor(
   col : Int,
   quote? : String = "",
 ) -> Unit {
+  // Reveal the section synchronously so focus can reach the editor or reply.
+  if has_class(target, "md-heading-toggle") {
+    for toggle in active_toggles.val {
+      if elem_eq(toggle.original_heading, target) {
+        if !toggle.is_open {
+          set_toggle_open(toggle, true, default_toggle_config())
+        }
+        break
+      }
+    }
+  }
   if focus_durable_review_comment(key, false) {
     return
   }
@@ -3977,7 +3988,10 @@ fn keyboard_shortcuts_blocked() -> Bool {
 }
 
 ///|
-fn index_of_comment_target(targets : Array[Element], target : Element) -> Int {
+fn index_of_comment_target(
+  targets : FixedArray[Element],
+  target : Element,
+) -> Int32 {
   if is_null(target) {
     return -1
   }
@@ -5381,7 +5395,7 @@ fn regenerate_timeline_moonbit(
 ///|
 /// Show video in fullscreen with pure MoonBit VideoTimeline
 fn show_video_fullscreen_moonbit(
-  videos : Array[Element],
+  videos : FixedArray[Element],
   index : Int,
   overlay : Element,
   container : Element,
