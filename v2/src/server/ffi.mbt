@@ -83,7 +83,7 @@ extern "js" fn fs_realpath_sync(path : String) -> String = "realpathSync"
 
 ///|
 /// Node.js process
-extern "js" fn get_argv() -> Array[String] =
+extern "js" fn get_argv() -> FixedArray[String] =
   #|() => process.argv
 
 ///|
@@ -166,7 +166,7 @@ extern "js" fn gen_instance_id() -> String =
 
 ///|
 extern "js" fn create_share_token(
-  files : Array[String],
+  files : FixedArray[String],
   host : String,
   port : Int,
 ) -> String =
@@ -1089,7 +1089,9 @@ extern "js" fn error_code(err : JsValue) -> String =
 
 ///|
 /// JSON parse comments array from body
-extern "js" fn json_parse_comments(json_str : String) -> Array[Array[String]] =
+extern "js" fn json_parse_comments(
+  json_str : String,
+) -> FixedArray[FixedArray[String]] =
   #|(s) => {
   #|  try {
   #|    const obj = JSON.parse(s);
@@ -1112,9 +1114,9 @@ extern "js" fn json_parse_comments(json_str : String) -> Array[Array[String]] =
 ///|
 extern "js" fn json_with_comment_image_paths(
   json_str : String,
-  paths : Array[String],
-  attachment_refs : Array[String],
-  summary_refs? : Array[String] = [],
+  paths : FixedArray[String],
+  attachment_refs : FixedArray[String],
+  summary_refs~ : FixedArray[String] = [],
 ) -> String =
   #|(s, paths, attachmentRefs, summaryRefs) => {
   #|  try {
@@ -1138,7 +1140,7 @@ extern "js" fn json_parse_first_file(json_str : String) -> String =
   #|(s) => { try { const o = JSON.parse(s); return String((o.files || [])[0] || ""); } catch(e) { return ""; } }
 
 ///|
-extern "js" fn json_parse_review_files(json_str : String) -> Array[String] =
+extern "js" fn json_parse_review_files(json_str : String) -> FixedArray[String] =
   #|(s) => { try { return Array.isArray(JSON.parse(s).files) ? JSON.parse(s).files.map(String) : []; } catch (_) { return []; } }
 
 ///|
@@ -1176,7 +1178,7 @@ extern "js" fn fs_mkdtemp_sync(prefix : String) -> String = "mkdtempSync"
 ///|
 /// readdirSync
 #module("node:fs")
-extern "js" fn fs_readdir_sync_raw(path : String) -> Array[String] = "readdirSync"
+extern "js" fn fs_readdir_sync_raw(path : String) -> FixedArray[String] = "readdirSync"
 
 ///|
 /// rmSync
@@ -1227,10 +1229,10 @@ extern "js" fn try_call_void(func : () -> Unit) -> Unit =
   #|(fn) => { try { fn(); } catch(e) {} }
 
 ///|
-/// Try-catch wrapper: () -> Array[String]
+/// Try-catch wrapper: () -> FixedArray[String]
 extern "js" fn try_call_array_string(
-  func : () -> Array[String],
-) -> Array[String] =
+  func : () -> FixedArray[String],
+) -> FixedArray[String] =
   #|(fn) => { try { return fn(); } catch(e) { return []; } }
 
 ///|
@@ -1315,8 +1317,8 @@ extern "js" fn js_spawn_opts_utf8_pipe_cwd(cwd : String) -> JsValue =
   #|(cwd) => ({ cwd, encoding: "utf8", stdio: ["pipe", "pipe", "pipe"] })
 
 ///|
-extern "js" fn js_array_from_strings(args : Array[String]) -> JsValue =
-  #|(args) => Array.from(args)
+extern "js" fn js_array_from_strings(args : FixedArray[String]) -> JsValue =
+  #|(args) => args
 
 ///|
 extern "js" fn js_rm_opts() -> JsValue =
@@ -1353,14 +1355,14 @@ extern "js" fn iso_now() -> String =
 
 ///|
 /// JSON parse images array (JSON is a global)
-extern "js" fn json_parse_images(json_str : String) -> Array[String] =
+extern "js" fn json_parse_images(json_str : String) -> FixedArray[String] =
   #|(s) => { try { return JSON.parse(s).summaryImages || []; } catch(e) { return []; } }
 
 ///|
 /// JSON parse mermaid errors array [{line, message}]
 extern "js" fn json_parse_mermaid_errors(
   json_str : String,
-) -> Array[Array[String]] =
+) -> FixedArray[FixedArray[String]] =
   #|(s) => {
   #|  try {
   #|    const obj = JSON.parse(s);
@@ -1397,7 +1399,10 @@ extern "js" fn mux_global_route_is_valid(url : String) -> Bool =
   #|}
 
 ///|
-extern "js" fn mux_static_target(url : String, count : Int) -> Array[String] =
+extern "js" fn mux_static_target(
+  url : String,
+  count : Int32,
+) -> FixedArray[String] =
   #|(url, count) => {
   #|  try {
   #|    const u = new URL("http://localhost" + url);
@@ -1442,7 +1447,7 @@ extern "js" fn on_spawn_close_with_stderr(
 
 ///|
 /// Parse pts_time values from ffmpeg showinfo filter stderr output
-extern "js" fn parse_showinfo_timestamps(stderr : String) -> Array[Double] =
+extern "js" fn parse_showinfo_timestamps(stderr : String) -> FixedArray[Double] =
   #|(stderr) => {
   #|  const times = [];
   #|  for (const line of stderr.split('\n')) {
@@ -1454,7 +1459,7 @@ extern "js" fn parse_showinfo_timestamps(stderr : String) -> Array[Double] =
 
 ///|
 /// Sort array of strings in place
-extern "js" fn sort_strings(arr : Array[String]) -> Array[String] =
+extern "js" fn sort_strings(arr : FixedArray[String]) -> FixedArray[String] =
   #|(arr) => arr.sort()
 
 ///|
@@ -1593,7 +1598,7 @@ extern "js" fn js_review_session_dir(
   branch : String,
   sanitized_branch : String,
   mode : String,
-  files : Array[String],
+  files : FixedArray[String],
 ) -> String =
   #|(repoRoot, branch, sanitizedBranch, mode, files) => {
   #|  const crypto = process.getBuiltinModule("node:crypto");
@@ -1697,7 +1702,13 @@ fn review_session_dir(
   }
   let root = git_root_for(file_path)
   let branch = git_branch_for(root)
-  js_review_session_dir(root, branch, js_sanitize_branch(branch), mode, files)
+  js_review_session_dir(
+    root,
+    branch,
+    js_sanitize_branch(branch),
+    mode,
+    FixedArray::from_array(files),
+  )
 }
 
 ///|
@@ -1967,7 +1978,7 @@ fn ensure_review_state(file_path : String) -> Unit {
 ///|
 extern "js" fn js_review_register_mux_files(
   json : String,
-  files : Array[String],
+  files : FixedArray[String],
 ) -> String =
   #|(json, files) => {
   #|  let review;
@@ -1991,7 +2002,10 @@ fn register_review_mux_files(file_path : String, files : Array[String]) -> Unit 
   let review_path = review_json_path_for_file(file_path)
   write_file_secure(
     review_path,
-    js_review_register_mux_files(read_file_safe(review_path), files),
+    js_review_register_mux_files(
+      read_file_safe(review_path),
+      FixedArray::from_array(files),
+    ),
   )
 }
 
@@ -2002,9 +2016,9 @@ extern "js" fn js_review_mux_submit(
   request_body : String,
   body : String,
   file : String,
-  files : Array[String],
-  source_lines : Array[String],
-) -> Array[String] =
+  files : FixedArray[String],
+  source_lines : FixedArray[String],
+) -> FixedArray[String] =
   #|(json, requestBody, body, file, files, sourceLines) => {
   #|  let review, submit;
   #|  try { review = JSON.parse(json || "{}"); submit = JSON.parse(body || "{}"); } catch (_) { return ["stale", json]; }
@@ -2069,8 +2083,8 @@ fn review_mux_submit(
     request_body,
     body,
     review_display_file(file_path),
-    files,
-    source_lines,
+    FixedArray::from_array(files),
+    FixedArray::from_array(source_lines),
   )
   let status = if response.length() > 0 { response[0] } else { "stale" }
   let updated = if response.length() > 1 { response[1] } else { current }
@@ -2226,7 +2240,7 @@ extern "js" fn js_review_submit_update(
   json : String,
   body : String,
   file : String,
-  source_lines : Array[String],
+  source_lines : FixedArray[String],
 ) -> String =
   #|(json, body, file, sourceLines) => {
   #|  const review = JSON.parse(json || "{}");
@@ -2321,7 +2335,7 @@ fn update_review_on_submit(
       current,
       body,
       review_display_file(file_path),
-      source_lines,
+      FixedArray::from_array(source_lines),
     ),
   )
   try_call_void(fn() {
@@ -3600,7 +3614,7 @@ fn rm_dir_recursive(path : String) -> Unit {
 
 ///|
 /// Read directory listing (returns [] on error)
-fn readdir_sync(path : String) -> Array[String] {
+fn readdir_sync(path : String) -> FixedArray[String] {
   try_call_array_string(fn() { fs_readdir_sync_raw(path) })
 }
 
@@ -3615,14 +3629,14 @@ extern "js" fn env_path() -> String =
   #|() => process.env.PATH || ""
 
 ///|
-extern "js" fn split_path_list(path : String) -> Array[String] =
+extern "js" fn split_path_list(path : String) -> FixedArray[String] =
   #|(path) => path.split(":").filter(Boolean)
 
 ///|
 extern "js" fn split_notify_command(
   command : String,
   msg : String,
-) -> Array[String] =
+) -> FixedArray[String] =
   #|(command, msg) => {
   #|  const out = [];
   #|  let cur = "", quote = "";
@@ -3800,7 +3814,7 @@ fn resolve_command(cmd : String) -> String {
   if cmd.contains("/") && exists_sync(cmd) {
     return cmd
   }
-  let dirs = split_path_list(env_path())
+  let dirs = Array::from_fixed_array(split_path_list(env_path()))
   dirs.push("/opt/homebrew/bin")
   dirs.push("/usr/local/bin")
   dirs.push("/usr/bin")
@@ -4049,7 +4063,7 @@ fn send_notify_message(
 fn spawn_sync_status_args(cmd : String, args : Array[String]) -> (Int, String) {
   let result = child_spawn_sync(
     cmd,
-    js_array_from_strings(args),
+    js_array_from_strings(FixedArray::from_array(args)),
     js_spawn_opts_utf8_pipe(),
   )
   (js_obj_status(result), js_obj_stderr(result))
@@ -4062,7 +4076,7 @@ fn spawn_sync_result_args(
 ) -> (Int, String, String) {
   let result = child_spawn_sync(
     cmd,
-    js_array_from_strings(args),
+    js_array_from_strings(FixedArray::from_array(args)),
     js_spawn_opts_utf8_pipe(),
   )
   (js_obj_status(result), js_obj_stdout(result), js_obj_stderr(result))

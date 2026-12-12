@@ -240,6 +240,10 @@ async function exerciseType(page: Page, name: string, selector: string): Promise
   }
 
   await page.locator(`.yunomi-inline-comment-view:has-text("${visible}")`).first().click();
+  if (name === "paragraph") {
+    assert(await page.locator("#md-preview p + .yunomi-inline-comment-editor").count() === 1,
+      "editing a paragraph draft keeps the editor below the paragraph within its section");
+  }
   const edited = `edited ${name}`;
   await page.locator(".yunomi-inline-comment-editor #comment-input").fill(edited);
   await page.locator(".yunomi-inline-comment-editor #save-comment").click();
@@ -614,6 +618,21 @@ try {
     "deleting the last draft collapses the panel instead of parking it at the viewport origin",
     emptyDraftsLayout,
   );
+  const headingSection = page.locator("#md-preview details.heading-toggle:has(> summary > h1)");
+  await headingSection.locator(":scope > summary .heading-toggle-icon").click();
+  assert(await headingSection.getAttribute("open") === null, "the icon collapses H1");
+  await headingSection.locator(":scope > summary > h1").click();
+  await headingSection.locator(":scope > .toggle-content > .yunomi-inline-comment-editor:first-child").waitFor();
+  assert(await headingSection.getAttribute("open") !== null, "commenting on a collapsed H1 reveals the editor");
+  await page.locator("#comment-input").fill("Review the heading");
+  await page.locator("#send-now-comment").click();
+  for (const stage of ["after send", "after reload"]) {
+    if (stage === "after reload") await page.reload({ waitUntil: "domcontentloaded" });
+    const thread = page.locator("#md-preview .review-loop-inline").filter({ hasText: "Review the heading" });
+    await thread.waitFor({ state: "visible" });
+    assert(await thread.evaluate(el => el.matches("details:has(> summary > h1) > .toggle-content > :first-child")),
+      `sent comment stays immediately under H1 ${stage}`);
+  }
   assert(!server.output().includes("TypeError") && !server.output().includes("ReferenceError"), "server output has no runtime JS errors", server.output());
 } finally {
   if (browser) await browser.close();

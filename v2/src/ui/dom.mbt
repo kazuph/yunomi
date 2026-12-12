@@ -26,7 +26,7 @@ extern "js" fn query_inline_comment_input() -> Element =
   #|() => document.querySelector(".yunomi-inline-comment-editor #comment-input")
 
 ///|
-extern "js" fn query_all(selector : String) -> Array[Element] =
+extern "js" fn query_all(selector : String) -> FixedArray[Element] =
   #|(s) => [...document.querySelectorAll(s)]
 
 ///|
@@ -526,7 +526,9 @@ extern "js" fn null_element() -> Element =
 
 ///|
 /// Parse stored comments JSON (cli.cjs { comments, timestamp } format)
-extern "js" fn parse_stored_comments(json : String) -> Array[Array[String]] =
+extern "js" fn parse_stored_comments(
+  json : String,
+) -> FixedArray[FixedArray[String]] =
   #|(json) => {
   #|  try {
   #|    const data = JSON.parse(json);
@@ -576,7 +578,7 @@ extern "js" fn parse_stored_step(json : String) -> Int =
 ///|
 /// Extract the active inline editor target saved immediately before a preview
 /// refresh. Older drafts return an empty array and simply restore comments.
-extern "js" fn parse_stored_active_comment(json : String) -> Array[String] =
+extern "js" fn parse_stored_active_comment(json : String) -> FixedArray[String] =
   #|(json) => {
   #|  try {
   #|    const ui = JSON.parse(json).ui || {};
@@ -724,7 +726,7 @@ extern "js" fn cancel_animation_frame(id : Int) -> Unit =
 extern "js" fn query_all_in(
   parent : Element,
   selector : String,
-) -> Array[Element] =
+) -> FixedArray[Element] =
   #|(parent, s) => [...(parent?.querySelectorAll(s) || [])]
 
 ///|
@@ -802,11 +804,11 @@ extern "js" fn _get_pressure(e : Event) -> Double =
 
 ///|
 /// Touch Events (for pinch gestures)
-extern "js" fn get_touches(e : Event) -> Array[Event] =
+extern "js" fn get_touches(e : Event) -> FixedArray[Event] =
   #|(e) => Array.from(e.touches || [])
 
 ///|
-extern "js" fn _get_changed_touches(e : Event) -> Array[Event] =
+extern "js" fn _get_changed_touches(e : Event) -> FixedArray[Event] =
   #|(e) => Array.from(e.changedTouches || [])
 
 ///|
@@ -1528,7 +1530,12 @@ extern "js" fn render_review_loop_panel_json(json : String) -> Int =
   #|  const lastInlineByAnchor = new Map();
   #|  const insertAfter = (anchor, inline) => {
   #|    const previous = lastInlineByAnchor.get(anchor);
-  #|    (previous?.isConnected ? previous : anchor).insertAdjacentElement("afterend", inline);
+  #|    // Only a heading in its own summary owns a content box. A heading
+  #|    // without a body can still be nested inside another heading's box.
+  #|    if (previous?.isConnected) previous.after(inline);
+  #|    else if (anchor.matches("details.heading-toggle > summary.heading-summary > .md-heading-toggle")) {
+  #|      anchor.parentElement.nextElementSibling.prepend(inline);
+  #|    } else anchor.after(inline);
   #|    lastInlineByAnchor.set(anchor, inline);
   #|  };
   #|  const existingInlines = new Map();
@@ -1580,11 +1587,7 @@ extern "js" fn render_review_loop_panel_json(json : String) -> Int =
   #|      holder.appendChild(inline);
   #|      insertAfter(item, holder);
   #|    } else {
-  #|      const headingContent = target.matches?.("h1.md-heading-toggle,h2.md-heading-toggle,h3.md-heading-toggle,h4.md-heading-toggle,h5.md-heading-toggle,h6.md-heading-toggle")
-  #|        ? target.closest("details.heading-toggle")?.querySelector(":scope > .toggle-content")
-  #|        : null;
-  #|      if (headingContent) headingContent.appendChild(inline);
-  #|      else insertAfter(target, inline);
+  #|      insertAfter(target, inline);
   #|    }
   #|    bindResolveButtons(inline);
   #|    bindReplyForms(inline);
@@ -1802,12 +1805,13 @@ extern "js" fn render_inline_saved_comment(
   #|    } else {
   #|      holder = document.createElement("div");
   #|      holder.innerHTML = body;
-  #|      const headingContent = target.matches?.("h1.md-heading-toggle,h2.md-heading-toggle,h3.md-heading-toggle,h4.md-heading-toggle,h5.md-heading-toggle,h6.md-heading-toggle")
-  #|        ? target.closest("details.heading-toggle")?.querySelector(":scope > .toggle-content")
+  #|      const headingContent = target.matches("details.heading-toggle > summary.heading-summary > .md-heading-toggle")
+  #|        ? target.parentElement.nextElementSibling
   #|        : null;
   #|      if (headingContent) headingContent.insertAdjacentElement("afterbegin", holder);
   #|      else target.insertAdjacentElement("afterend", holder);
   #|    }
+  #|    holder.__yunomiAnchor = target;
   #|    holder.className = "yunomi-inline-comment";
   #|    holder.dataset.commentKey = String(key || "");
   #|    holder.dataset.commentRow = String(row);
@@ -1883,8 +1887,8 @@ extern "js" fn show_inline_comment_editor(
   #|    mount.appendChild(section);
   #|    listItem.insertAdjacentElement("afterend", mount);
   #|  } else {
-  #|    const headingContent = target.matches?.("h1.md-heading-toggle,h2.md-heading-toggle,h3.md-heading-toggle,h4.md-heading-toggle,h5.md-heading-toggle,h6.md-heading-toggle")
-  #|      ? target.closest("details.heading-toggle")?.querySelector(":scope > .toggle-content")
+  #|    const headingContent = target.matches("details.heading-toggle > summary.heading-summary > .md-heading-toggle")
+  #|      ? target.parentElement.nextElementSibling
   #|      : null;
   #|    if (headingContent) headingContent.insertAdjacentElement("afterbegin", section);
   #|    else target.insertAdjacentElement("afterend", section);
@@ -1933,18 +1937,8 @@ extern "js" fn bind_inline_saved_comments(
   #|      if (event.target instanceof Element && event.target.closest("a")) return;
   #|      event.preventDefault();
   #|      event.stopPropagation();
-  #|      const headingDetails = holder.parentElement?.matches?.(".toggle-content")
-  #|        ? holder.parentElement.closest("details.heading-toggle")
-  #|        : null;
-  #|      let anchor = headingDetails?.querySelector(":scope > summary > .md-heading-toggle")
-  #|        || holder.previousElementSibling;
-  #|      if (holder.parentElement?.matches?.("td,th")) {
-  #|        anchor = holder.parentElement;
-  #|      } else if (holder.tagName === "TR") {
-  #|        const col = Number(holder.dataset.commentCol || 0);
-  #|        const cells = anchor?.querySelectorAll?.("td,th") || [];
-  #|        anchor = col > 0 ? cells[Math.max(0, col - 1)] || cells[0] : cells[0];
-  #|      }
+  #|      const anchor = holder.__yunomiAnchor;
+  #|      if (!anchor?.isConnected) return;
   #|      handler(String(holder.dataset.commentKey || ""), anchor, Number(holder.dataset.commentRow || 0), Number(holder.dataset.commentCol || 0));
   #|    });
   #|    button.addEventListener("keydown", (event) => {
@@ -2199,7 +2193,7 @@ extern "js" fn get_bounding_rect_height(el : Element) -> Double =
 
 ///|
 /// Get DATA array from window (injected by server)
-extern "js" fn js_get_data() -> Array[Array[String]] =
+extern "js" fn js_get_data() -> FixedArray[FixedArray[String]] =
   #|() => window.__DATA__ || []
 
 ///|
@@ -2315,10 +2309,6 @@ extern "js" fn _parse_int_or(s : String, fallback : Int) -> Int =
   #|  const v = parseInt(s, 10);
   #|  return Number.isNaN(v) ? fallback : v;
   #|}
-
-///|
-extern "js" fn join_strings(values : Array[String], sep : String) -> String =
-  #|(values, sep) => values.join(sep)
 
 ///|
 extern "js" fn replace_all_text(
@@ -2453,7 +2443,7 @@ extern "js" fn query_body() -> Element =
 
 ///|
 /// Element rect (returns [left, top, width, height])
-extern "js" fn get_bounding_rect(el : Element) -> Array[Double] =
+extern "js" fn get_bounding_rect(el : Element) -> FixedArray[Double] =
   #|(el) => {
   #|  if (!el) return [0, 0, 0, 0];
   #|  const r = el.getBoundingClientRect();
@@ -2462,7 +2452,7 @@ extern "js" fn get_bounding_rect(el : Element) -> Array[Double] =
 
 ///|
 /// Get SVG natural dimensions from viewBox or width/height attributes
-extern "js" fn get_svg_natural_size(svg : Element) -> Array[Double] =
+extern "js" fn get_svg_natural_size(svg : Element) -> FixedArray[Double] =
   #|(svg) => {
   #|  if (!svg) return [800, 600];
   #|  var vb = svg.getAttribute('viewBox');
@@ -2504,7 +2494,7 @@ extern "js" fn clear_children(el : Element) -> Unit =
 
 ///|
 /// Get all children of an element
-extern "js" fn _get_children(el : Element) -> Array[Element] =
+extern "js" fn _get_children(el : Element) -> FixedArray[Element] =
   #|(el) => el ? Array.from(el.children) : []
 
 ///|
@@ -2526,7 +2516,7 @@ extern "js" fn has_attribute(el : Element, name : String) -> Bool =
 /// Setup intersection observer
 extern "js" fn setup_intersection_observer(
   target : Element,
-  callback : (Array[Element]) -> Unit,
+  callback : (FixedArray[Element]) -> Unit,
   config_root : Element,
   config_margin : String,
   config_threshold : Double,
@@ -2590,7 +2580,7 @@ extern "js" fn normalize_preview_commentable(el : Element) -> Element =
   #|}
 
 ///|
-extern "js" fn get_preview_comment_targets() -> Array[Element] =
+extern "js" fn get_preview_comment_targets() -> FixedArray[Element] =
   #|() => {
   #|  const preview = document.querySelector("#md-preview");
   #|  if (!preview) return [];
@@ -3485,7 +3475,7 @@ extern "js" fn parse_json_string_field(json : String, field : String) -> String 
   #|(json, field) => { try { return String(JSON.parse(json)[field] || ""); } catch { return ""; } }
 
 ///|
-extern "js" fn parse_summary_images(json : String) -> Array[String] =
+extern "js" fn parse_summary_images(json : String) -> FixedArray[String] =
   #|(json) => { try { const images = JSON.parse(json).summaryImages; return Array.isArray(images) ? images.map(String) : []; } catch (_) { return []; } }
 
 ///|

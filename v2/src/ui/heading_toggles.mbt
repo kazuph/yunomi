@@ -11,7 +11,6 @@ struct HeadingToggle {
   content_el : Element
   mut is_open : Bool
   handles : Array[ListenerHandle]
-  content_nodes : Array[Element]
 }
 
 ///|
@@ -54,7 +53,7 @@ pub fn init_heading_toggles(config? : ToggleConfig) -> Unit {
   for level = cfg.start_level; level <= cfg.end_level; level = level + 1 {
     heading_selectors.push("h" + level.to_string() + ".md-heading-toggle")
   }
-  let selector = join_strings(heading_selectors, ",")
+  let selector = heading_selectors.join(",")
 
   let headings = query_all_in(preview, selector)
   if headings.is_empty() {
@@ -122,7 +121,6 @@ fn process_heading(heading : Element, config : ToggleConfig) -> Unit {
     content_el: content,
     is_open: config.initially_open,
     handles: [],
-    content_nodes: content_els,
   }
 
   let stored = ls_get(toggle_storage_key(toggle))
@@ -319,7 +317,7 @@ fn setup_heading_observer() -> Unit {
   // Track which heading is currently in view
   // This is useful for TOC highlighting and auto-expansion
 
-  let callback = fn(entries : Array[Element]) { ignore(entries) }
+  let callback = fn(entries : FixedArray[Element]) { ignore(entries) }
 
   setup_intersection_observer(
     query(".md-preview"),

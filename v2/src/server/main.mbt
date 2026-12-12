@@ -2865,7 +2865,11 @@ fn start_share_server(
     exit_process("same file already served", 2)
   }
   let actual_port = find_available_port(port)
-  let token = create_share_token(files, bind_host.val, actual_port)
+  let token = create_share_token(
+    FixedArray::from_array(files),
+    bind_host.val,
+    actual_port,
+  )
   share_token.val = token
   for file_path in files {
     let ctx = create_file_context(file_path, actual_port)
@@ -2990,7 +2994,7 @@ fn handle_go_command(port : Int, no_open : Bool) -> Unit {
     }
   }
   let review_json = read_file_safe(review_path)
-  let files = json_parse_review_files(review_json)
+  let files = Array::from_fixed_array(json_parse_review_files(review_json))
   let first_file = if files.length() > 0 { files[0] } else { "" }
   if first_file.length() == 0 {
     console_error("yunomi go: review.json has no files")
@@ -4702,10 +4706,17 @@ fn handle_submit(ctx : ServerContext, body : String) -> Bool {
     decision,
     action,
   }
-  if review_mux_mode.val && ctx.file_path != "<stdin>" {
-    let persisted_body = json_with_comment_image_paths(
-      body, comment_image_paths, comment_attachment_refs, summary_refs=summary_attachment_refs,
+  let persisted_body = if ctx.file_path == "<stdin>" {
+    body
+  } else {
+    json_with_comment_image_paths(
+      body,
+      FixedArray::from_array(comment_image_paths),
+      FixedArray::from_array(comment_attachment_refs),
+      summary_refs=FixedArray::from_array(summary_attachment_refs),
     )
+  }
+  if review_mux_mode.val && ctx.file_path != "<stdin>" {
     let status = review_mux_submit(
       ctx.file_path,
       body,
@@ -4767,9 +4778,7 @@ fn handle_submit(ctx : ServerContext, body : String) -> Bool {
   if ctx.file_path != "<stdin>" {
     update_review_on_submit(
       ctx.file_path,
-      json_with_comment_image_paths(
-        body, comment_image_paths, comment_attachment_refs, summary_refs=summary_attachment_refs,
-      ),
+      persisted_body,
       source_lines,
       current_round,
     )
@@ -5054,7 +5063,7 @@ fn handle_video_timeline(
         scene_files.push(file)
       }
     }
-    let sorted_files = sort_strings(scene_files)
+    let sorted_files = sort_strings(FixedArray::from_array(scene_files))
     // Send scene thumbnails with correct timestamps
     let mut scene_idx = 0
     for file in sorted_files {

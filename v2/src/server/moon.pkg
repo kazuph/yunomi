@@ -5,5 +5,5 @@ import {
 pkgtype(kind: "executable")
 
 options(
-  link: { "js": { "exports": [ ], "format": "esm" } },
+  link: { "js": { "format": "esm" } },
 )

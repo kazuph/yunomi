@@ -1,5 +1,12 @@
 # Changelog
 
+## v2.6.11 - 2026-12-12
+
+### Fixed
+
+- Sent comments stay directly under their Markdown heading after sending and reloading. Clicking a collapsed heading reveals the editor, and editing a paragraph draft keeps it beside its original paragraph.
+- Updated the MoonBit toolchain and migrated the JavaScript array bindings so CLI arguments, review data, and preview elements pass correctly between MoonBit and JavaScript.
+
 ## v2.6.9 - 2026-10-27
 
 ### Fixed
